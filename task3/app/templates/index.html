@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Интернет-магазин - Заказы</title>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <h1>Список заказов</h1>
+    <h2>Фильтры и сортировка</h2>
+    <form method="GET" action="/">
+    <label>Имя клиента:</label>
+    <input type="text" name="customer_filter" value="{{ request.args.get('customer_filter', '') }}">
+
+    <label>Название товара:</label>
+    <input type="text" name="product_filter" value="{{ request.args.get('product_filter', '') }}">
+        <span id="quantity-fields" style="display: none;">
+    <label>Количество (от):</label>
+    <input type="number" name="quantity_min" value="{{ request.args.get('quantity_min', '') }}">
+
+    <label>Количество (до):</label>
+    <input type="number" name="quantity_max" value="{{ request.args.get('quantity_max', '') }}">
+</span>
+
+    <label>Сортировка:</label>
+    <select name="sort_by">
+        <option value="">Без сортировки</option>
+        <option value="date" {% if request.args.get('sort_by') == 'date' %}selected{% endif %}>По дате</option>
+        <option value="price" {% if request.args.get('sort_by') == 'price' %}selected{% endif %}>По цене</option>
+        <option value="quantity" {% if request.args.get('sort_by') == 'quantity' %}selected{% endif %}>По количеству</option>
+    </select>
+
+        <br>
+    <label>Экспортировать:</label>
+    <input type="radio" name="export_type" value="filtered" checked> Только отфильтрованные
+    <input type="radio" name="export_type" value="all"> Все записи
+    <br>
+    <button type="submit">Применить</button>
+    <a href="/"><button type="button">Сбросить</button></a>
+    <a id="export-link" href="#">
+    <button type="button">Экспорт в Excel</button>
+</a>
+</form>
+<br>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Клиент</th>
+                <th>Товар</th>
+                <th>Количество</th>
+                <th>Дата заказа</th>
+                <th>Общая цена</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order[0] }}</td>
+                <td>{{ order[1] }}</td>
+                <td>{{ order[2] }}</td>
+                <td>{{ order[3] }}</td>
+                <td>{{ order[4] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+<script>
+    // Получаем элементы
+    const sortSelect = document.querySelector('select[name="sort_by"]');
+    const quantityFields = document.getElementById('quantity-fields');
+
+    // Функция показа/скрытия
+    function toggleQuantityFields() {
+        if (sortSelect.value === 'quantity') {
+            quantityFields.style.display = 'inline';
+        } else {
+            quantityFields.style.display = 'none';
+        }
+    }
+
+    toggleQuantityFields();
+
+    sortSelect.addEventListener('change', toggleQuantityFields);
+
+    const exportLink = document.getElementById('export-link');
+    const form = document.querySelector('form');
+
+    form.addEventListener('change', updateExportLink);
+    updateExportLink();
+
+    function updateExportLink() {
+        const exportType = document.querySelector('input[name="export_type"]:checked').value;
+        let url = '/export?';
+
+        if (exportType === 'filtered') {
+            const formData = new FormData(form);
+            const params = new URLSearchParams();
+            for (const [key, value] of formData) {
+                if (key !== 'export_type' && value) {
+                    params.append(key, value);
+                }
+            }
+            url += params.toString();
+        }
+
+        exportLink.href = url;
+    }
+</script>
+</body>
+</html>
